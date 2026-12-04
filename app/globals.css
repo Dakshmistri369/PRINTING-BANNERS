@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-sans), 'Inter', sans-serif;
+  --font-mono: var(--font-mono), 'Geist Mono', monospace;
+  --font-display: var(--font-alfa), 'Alfa Slab One', serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-deep: var(--deep);
+  --color-dark: var(--dark);
+  --color-border: var(--line);
+  --radius: 0.25rem;
+}
+
+:root {
+  color-scheme: light;
+  --background: #fdf0d5;
+  --foreground: #e70e02;
+  --deep: #e70e02;
+  --dark: #c40c02;
+  --card-surface: #fff7e6;
+  --line: rgb(231 14 2 / 26%);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, sans-serif;
+  font-weight: 600;
+  line-height: 1.55;
+}
+::selection { background: var(--foreground); color: var(--background); }
+
+.alfa-slab-one-regular {
+  font-family: var(--font-alfa), 'Alfa Slab One', serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-alfa), 'Alfa Slab One', serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.bg-deep,
+.bg-dark {
+  color: var(--background);
+  --line: rgb(253 240 213 / 36%);
+}
+
+@layer components {
+  .pill-button {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    white-space: nowrap;
+    border: 2px solid var(--foreground);
+    border-radius: 999px;
+    padding: 0 22px;
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+  }
+  .pill-button:hover { background: var(--foreground); color: var(--background); }
+
+  .pill-button-light {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    white-space: nowrap;
+    border: 2px solid var(--background);
+    border-radius: 999px;
+    padding: 0 22px;
+    color: var(--background);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 180ms ease, background-color 180ms ease;
+  }
+  .pill-button-light:hover { background: var(--background); color: var(--foreground); }
+
+  .pill-button-solid {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    white-space: nowrap;
+    border: 2px solid var(--foreground);
+    border-radius: 999px;
+    padding: 0 24px;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+  .pill-button-solid:hover { opacity: 0.9; }
+
+  .nav-link {
+    white-space: nowrap;
+    font-weight: 700;
+    transition: opacity 180ms ease;
+  }
+  .nav-link:hover { opacity: 0.72; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
