@@ -430,6 +430,4 @@ export const businessInfo = {
   ],
   mapsUrl:
     'https://www.google.com/maps/search/?api=1&query=Royal+Complex+Gayatri+Shaktipith+Road+Mehsana+384002+Gujarat+India',
-  mapsEmbedUrl:
-    'https://maps.google.com/maps?q=Royal%20Complex%2C%20Gayatri%20Shaktipith%20Road%2C%20Mehsana%20384002%2C%20Gujarat&t=&z=15&ie=UTF8&iwloc=&output=embed',
 }

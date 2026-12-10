@@ -40,6 +40,7 @@ export default function QuoteSection({
   const [errorMessage, setErrorMessage] = useState('')
   const [submission, setSubmission] = useState<QuoteSubmission | null>(null)
   const [copied, setCopied] = useState(false)
+  const [addressCopied, setAddressCopied] = useState(false)
 
   useEffect(() => {
     if (selectionTrigger > 0) {
@@ -99,6 +100,18 @@ export default function QuoteSection({
   const handleReset = () => {
     setSubmission(null)
     setCopied(false)
+  }
+
+  const handleCopyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        `${businessInfo.name}, ${businessInfo.addressLines.join(' ')}`
+      )
+      setAddressCopied(true)
+      setTimeout(() => setAddressCopied(false), 2500)
+    } catch {
+      setAddressCopied(false)
+    }
   }
 
   const inputClassName =
@@ -172,26 +185,64 @@ export default function QuoteSection({
                 </div>
               </div>
 
-              <div className="overflow-hidden border-2 border-[var(--line)] bg-background p-2 text-foreground">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 font-mono text-[11px] font-bold tracking-[0.06em]">
-                  <span>ROYAL COMPLEX · MEHSANA – 384002</span>
+              <div className="border-2 border-background bg-background p-4 text-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--line)] pb-3 font-mono text-[11px] font-bold tracking-[0.06em]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block size-2 rounded-full bg-deep" aria-hidden="true" />
+                    ROYAL COMPLEX · MEHSANA – 384002
+                  </span>
+                  <span>NORTH GUJARAT HUB</span>
+                </div>
+
+                <div className="my-3 grid gap-3 sm:grid-cols-3">
+                  <div className="border border-[var(--line)] bg-[#fff7e6] p-3">
+                    <p className="font-mono text-[10px] font-bold tracking-[0.06em] opacity-80">
+                      OFFICE UNIT
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold">Office No. 20/A</p>
+                    <p className="text-xs font-semibold">Royal Complex</p>
+                  </div>
+                  <div className="border border-[var(--line)] bg-[#fff7e6] p-3">
+                    <p className="font-mono text-[10px] font-bold tracking-[0.06em] opacity-80">
+                      LANDMARKS
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold">Near Old Dharam Cinema</p>
+                    <p className="text-xs font-semibold">Opp. Patel Saw Mill</p>
+                  </div>
+                  <div className="border border-[var(--line)] bg-[#fff7e6] p-3">
+                    <p className="font-mono text-[10px] font-bold tracking-[0.06em] opacity-80">
+                      ROAD &amp; PIN
+                    </p>
+                    <p className="mt-1 text-sm font-extrabold">Gayatri Shaktipith Rd</p>
+                    <p className="text-xs font-semibold">Mehsana – 384002</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <a
                     href={businessInfo.mapsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 underline underline-offset-4 hover:opacity-80"
+                    className="pill-button-solid min-h-10 px-4 text-xs"
                   >
-                    Open in Google Maps <ArrowUpRight size={13} />
+                    Open in Google Maps <ArrowUpRight size={14} />
                   </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyAddress}
+                    className="pill-button min-h-10 px-4 text-xs"
+                  >
+                    {addressCopied ? (
+                      <>
+                        Address Copied <Check size={14} />
+                      </>
+                    ) : (
+                      <>
+                        Copy Address <Copy size={14} />
+                      </>
+                    )}
+                  </button>
                 </div>
-                <iframe
-                  title="Shubham Ads & Prints — Royal Complex, Mehsana Location Map"
-                  src={businessInfo.mapsEmbedUrl}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  style={{ colorScheme: 'light' }}
-                  className="block h-[220px] w-full border border-[var(--line)] bg-white"
-                />
               </div>
             </div>
           </div>

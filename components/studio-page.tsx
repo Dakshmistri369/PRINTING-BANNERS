@@ -1,11 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import {
   ArrowDown,
   ArrowUpRight,
   Award,
+  Box,
   CheckCircle2,
   Layers,
   MapPin,
@@ -16,6 +18,10 @@ import {
 } from 'lucide-react'
 import QuoteSection from '@/components/quote-section'
 import ShubhamLogo from '@/components/shubham-logo'
+
+const IntroBanner3D = dynamic(() => import('@/components/intro-banner-3d'), {
+  ssr: false,
+})
 import {
   businessInfo,
   faqs,
@@ -35,6 +41,7 @@ function Divider() {
 }
 
 export default function StudioPage() {
+  const [showIntro, setShowIntro] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [activeCategory, setActiveCategory] = useState<ServiceCategoryId>('all')
@@ -43,6 +50,7 @@ export default function StudioPage() {
   const [selectionTrigger, setSelectionTrigger] = useState(0)
 
   const closeMenu = () => setMenuOpen(false)
+  const closeIntro = useCallback(() => setShowIntro(false), [])
 
   const normalizedQuery = searchQuery.trim().toLowerCase()
   const filteredServices = services.filter((service) => {
@@ -66,7 +74,9 @@ export default function StudioPage() {
   }
 
   return (
-    <main id="top" className="min-h-screen overflow-hidden bg-background text-foreground">
+    <>
+      {showIntro && <IntroBanner3D onEnter={closeIntro} />}
+      <main id="top" className="min-h-screen overflow-hidden bg-background text-foreground">
       <div className="bg-deep px-6 py-2.5 md:px-10 lg:px-16">
         <div className="mx-auto flex max-w-[1432px] flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold tracking-[0.08em] md:text-xs">
           <span className="inline-flex items-center gap-1.5">
@@ -83,7 +93,7 @@ export default function StudioPage() {
       <header className="sticky top-0 z-30 border-b-[1.5px] border-[var(--line)] bg-[#fdf0d5]/95 backdrop-blur-sm">
         <nav
           aria-label="Main navigation"
-          className="mx-auto flex min-h-20 w-full max-w-[1560px] items-center gap-6 px-6 md:px-10 lg:px-16"
+          className="mx-auto flex min-h-20 w-full max-w-[1560px] items-center gap-4 px-6 md:px-10 xl:gap-6 xl:px-16"
         >
           <a
             href="#top"
@@ -95,7 +105,7 @@ export default function StudioPage() {
           </a>
 
           <div
-            className={`${menuOpen ? 'flex' : 'hidden'} absolute left-0 right-0 top-[80px] z-20 flex-col gap-5 border-b-2 border-[var(--line)] bg-background px-6 py-6 text-sm lg:static lg:flex lg:flex-row lg:items-center lg:gap-7 lg:border-none lg:bg-transparent lg:p-0`}
+            className={`${menuOpen ? 'flex' : 'hidden'} absolute left-0 right-0 top-[80px] z-20 flex-col gap-5 border-b-2 border-[var(--line)] bg-background px-6 py-6 text-sm lg:static lg:flex lg:flex-row lg:items-center lg:gap-5 lg:border-none lg:bg-transparent lg:p-0 xl:gap-7`}
           >
             <a onClick={closeMenu} className="nav-link" href="#north-gujarat">
               North Gujarat #1
@@ -115,11 +125,30 @@ export default function StudioPage() {
             <a onClick={closeMenu} className="pill-button lg:hidden" href="#enquiry">
               Request a Quote <ArrowUpRight size={15} />
             </a>
+            <button
+              type="button"
+              onClick={() => {
+                closeMenu()
+                setShowIntro(true)
+              }}
+              className="pill-button lg:hidden"
+            >
+              <Box size={15} /> Replay 3D Intro
+            </button>
           </div>
 
-          <a className="pill-button-solid hidden shrink-0 lg:inline-flex" href="#enquiry">
-            Get Best Price <ArrowUpRight size={15} />
-          </a>
+          <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+            <button
+              type="button"
+              onClick={() => setShowIntro(true)}
+              className="pill-button min-h-11 px-4 text-xs"
+            >
+              <Box size={14} /> 3D Intro
+            </button>
+            <a className="pill-button-solid" href="#enquiry">
+              Get Best Price <ArrowUpRight size={15} />
+            </a>
+          </div>
 
           <button
             type="button"
@@ -609,11 +638,19 @@ export default function StudioPage() {
           >
             <MapPin size={12} /> Maps ↗
           </a>
+          <button
+            type="button"
+            onClick={() => setShowIntro(true)}
+            className="nav-link inline-flex cursor-pointer items-center gap-1"
+          >
+            <Box size={12} /> Replay 3D Intro
+          </button>
           <a className="nav-link" href="#top">
             Back to top ↑
           </a>
         </div>
       </footer>
     </main>
+    </>
   )
 }
