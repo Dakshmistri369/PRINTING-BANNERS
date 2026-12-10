@@ -2,11 +2,7 @@ import * as THREE from 'three'
 import { createSketchCharacter } from '@/lib/three/build-character'
 import { createHoardingAndBanner } from '@/lib/three/build-hoarding'
 
-export type IntroPhase = 'walking' | 'attaching' | 'attached'
-
 export interface BannerIntroSceneController {
-  replay: () => void
-  triggerWave: () => void
   dispose: () => void
 }
 
@@ -25,7 +21,7 @@ interface ConfettiPiece {
 
 export function createBannerIntroScene(
   container: HTMLElement,
-  onPhaseChange?: (phase: IntroPhase) => void
+  onBannerTouch: () => void
 ): BannerIntroSceneController {
   const reducedMotion =
     typeof window !== 'undefined' &&
@@ -72,7 +68,7 @@ export function createBannerIntroScene(
   rimLight.position.set(-5.2, 3.8, -3.5)
   scene.add(rimLight)
 
-  // Root stage group for interactive pointer orbit/parallax
+  // Root stage group for interactive pointer parallax / drag orbit
   const stageGroup = new THREE.Group()
   scene.add(stageGroup)
 
@@ -166,7 +162,6 @@ export function createBannerIntroScene(
     const width = Math.max(container.clientWidth, 1)
     const height = Math.max(container.clientHeight, 1)
     camera.aspect = width / height
-    // Pull camera back slightly on narrower mobile/portrait viewports so character + full banner fit comfortably
     camera.position.z = camera.aspect < 1.05 ? 11.4 : camera.aspect < 1.4 ? 9.5 : 8.6
     camera.updateProjectionMatrix()
     renderer.setSize(width, height, false)
@@ -176,19 +171,38 @@ export function createBannerIntroScene(
   const resizeObserver = new ResizeObserver(updateSize)
   resizeObserver.observe(container)
 
-  // Interactive pointer parallax + drag rotation + click wave
+  // Raycaster for direct banner touch/click and hover cursor
+  const raycaster = new THREE.Raycaster()
+  const pointerNdc = new THREE.Vector2()
+
+  const hitTestsBanner = (clientX: number, clientY: number): boolean => {
+    const rect = renderer.domElement.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return false
+    pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
+    pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
+    raycaster.setFromCamera(pointerNdc, camera)
+    const hits = raycaster.intersectObject(hoarding.root, true)
+    return hits.length > 0
+  }
+
   let isDragging = false
   let pointerStartX = 0
   let pointerStartY = 0
+  let pointerDownX = 0
+  let pointerDownY = 0
+  let isHoveringBanner = false
   let targetRotY = -0.06
   let targetRotX = 0.02
   let currentRotY = -0.06
   let currentRotX = 0.02
+  let activated = false
 
   const handlePointerDown = (e: PointerEvent) => {
     isDragging = true
     pointerStartX = e.clientX
     pointerStartY = e.clientY
+    pointerDownX = e.clientX
+    pointerDownY = e.clientY
     renderer.domElement.setPointerCapture?.(e.pointerId)
   }
 
@@ -207,44 +221,49 @@ export function createBannerIntroScene(
       targetRotY = nx * 0.24 - 0.05
       targetRotX = ny * 0.09
     }
+
+    isHoveringBanner = hitTestsBanner(e.clientX, e.clientY)
+    renderer.domElement.style.cursor = isHoveringBanner
+      ? 'pointer'
+      : isDragging
+        ? 'grabbing'
+        : 'grab'
   }
 
   const handlePointerUp = (e: PointerEvent) => {
+    if (!isDragging) return
     isDragging = false
     if (renderer.domElement.hasPointerCapture?.(e.pointerId)) {
       renderer.domElement.releasePointerCapture(e.pointerId)
     }
+
+    const dragDist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY)
+    if (!activated && dragDist < 12 && hitTestsBanner(e.clientX, e.clientY)) {
+      activated = true
+      onBannerTouch()
+    }
   }
 
-  const handleClick = () => {
-    wavePulse = 1.0
+  const handlePointerCancel = () => {
+    isDragging = false
   }
 
   renderer.domElement.addEventListener('pointerdown', handlePointerDown)
   window.addEventListener('pointermove', handlePointerMove)
-  window.addEventListener('pointerup', handlePointerUp)
-  renderer.domElement.addEventListener('click', handleClick)
+  renderer.domElement.addEventListener('pointerup', handlePointerUp)
+  renderer.domElement.addEventListener('pointercancel', handlePointerCancel)
 
   // Animation timeline state
-  let startTime = performance.now()
+  const startTime = performance.now()
   let lastFrameTime = startTime
-  let lastPhase: IntroPhase = reducedMotion ? 'attached' : 'walking'
   let burstTriggered = false
   let wavePulse = 0
+  let hoverScale = 1
   let rafId = 0
   let disposed = false
 
   const handWorldPos = new THREE.Vector3()
   const dummy = new THREE.Object3D()
-
-  onPhaseChange?.(lastPhase)
-
-  const emitPhase = (phase: IntroPhase) => {
-    if (phase !== lastPhase) {
-      lastPhase = phase
-      onPhaseChange?.(phase)
-    }
-  }
 
   const animate = (now: number) => {
     if (disposed) return
@@ -254,13 +273,8 @@ export function createBannerIntroScene(
     lastFrameTime = now
     const elapsed = reducedMotion ? 4.0 : (now - startTime) / 1000
 
-    // Timeline:
-    // 0.0 - 0.9s: Character walks from x=-3.35 toward x=-2.25 holding left corner of banner
-    // 0.9 - 2.3s: Character reaches right arm forward & up to attach banner onto hoarding frame
-    // 2.3s+: Banner is attached; character settles into the exact proud sketch pose pointing to the banner
     let attachProgress = 1
     if (elapsed < 0.9) {
-      emitPhase('walking')
       const t = elapsed / 0.9
       const easeWalk = 1 - Math.pow(1 - t, 2)
       character.root.position.x = THREE.MathUtils.lerp(-3.45, -2.28, easeWalk)
@@ -278,14 +292,12 @@ export function createBannerIntroScene(
         bounceY: Math.abs(Math.sin(elapsed * 10)) * 0.06,
       })
     } else if (elapsed < 2.35) {
-      emitPhase('attaching')
       const t = (elapsed - 0.9) / 1.45
       const easeAttach = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
       character.root.position.x = THREE.MathUtils.lerp(-2.28, -2.14, easeAttach)
       character.root.rotation.y = THREE.MathUtils.lerp(0.2, 0.1, easeAttach)
       attachProgress = 0.35 + easeAttach * 0.65
 
-      // Reach up toward top-left clasp, then settle down to classic pointing pose
       const reachArc = Math.sin(easeAttach * Math.PI)
       character.setPose({
         walkPhase: 0,
@@ -298,7 +310,6 @@ export function createBannerIntroScene(
         bounceY: reachArc * 0.08,
       })
     } else {
-      emitPhase('attached')
       attachProgress = 1
       if (!burstTriggered && !reducedMotion) {
         burstTriggered = true
@@ -321,15 +332,18 @@ export function createBannerIntroScene(
       })
     }
 
-    // Decay wind wave impulse
-    wavePulse = Math.max(0, wavePulse - dt * 0.9)
+    // Subtle hover emphasis on banner when hovered
+    const targetScale = isHoveringBanner ? 1.025 : 1.0
+    hoverScale += (targetScale - hoverScale) * Math.min(1, dt * 10)
+    hoarding.root.scale.setScalar(hoverScale)
 
-    // Update hand world coordinates & flex banner mesh deformation
+    wavePulse = Math.max(0, wavePulse - dt * 0.9)
+    const activePulse = isHoveringBanner ? Math.max(wavePulse, 0.25) : wavePulse
+
     character.root.updateMatrixWorld(true)
     character.rightHandAnchor.getWorldPosition(handWorldPos)
-    hoarding.updateBannerDeformation(attachProgress, elapsed, wavePulse, handWorldPos)
+    hoarding.updateBannerDeformation(attachProgress, elapsed, activePulse, handWorldPos)
 
-    // Update confetti physics if active
     if (confettiMesh.visible) {
       let aliveCount = 0
       for (let i = 0; i < confettiCount; i++) {
@@ -361,7 +375,6 @@ export function createBannerIntroScene(
       }
     }
 
-    // Smooth camera/stage orbit damping
     currentRotY += (targetRotY - currentRotY) * Math.min(1, dt * 6.5)
     currentRotX += (targetRotX - currentRotX) * Math.min(1, dt * 6.5)
     stageGroup.rotation.y = currentRotY
@@ -373,25 +386,14 @@ export function createBannerIntroScene(
   rafId = window.requestAnimationFrame(animate)
 
   return {
-    replay: () => {
-      startTime = performance.now()
-      lastFrameTime = startTime
-      burstTriggered = false
-      wavePulse = 0
-      confettiMesh.visible = false
-      emitPhase(reducedMotion ? 'attached' : 'walking')
-    },
-    triggerWave: () => {
-      wavePulse = 1.0
-    },
     dispose: () => {
       disposed = true
       window.cancelAnimationFrame(rafId)
       resizeObserver.disconnect()
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown)
       window.removeEventListener('pointermove', handlePointerMove)
-      window.removeEventListener('pointerup', handlePointerUp)
-      renderer.domElement.removeEventListener('click', handleClick)
+      renderer.domElement.removeEventListener('pointerup', handlePointerUp)
+      renderer.domElement.removeEventListener('pointercancel', handlePointerCancel)
 
       character.dispose()
       hoarding.dispose()
